@@ -52,7 +52,11 @@ h2{font-size:clamp(19px,3vw,29px);display:flex;align-items:center;gap:24px;margi
 h2:before,h2:after{content:"";flex:1;height:2px;background:#aaa;box-shadow:0 0 6px #fff6}
 h3{font:23px Pixel;margin:0 0 14px;letter-spacing:3px}
 .screen{aspect-ratio:16/9;background:linear-gradient(#333,#202020);display:grid;place-items:center;position:relative;outline:1px solid #aaa;outline-offset:5px;margin:6px}
+.film-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(12px,1.4vw,24px);margin-bottom:54px}
+.film-grid .screen{margin:4px;outline:1px solid #fff5;outline-offset:3px}
+@media(max-width:540px){.film-grid{grid-template-columns:1fr;gap:22px}}
 .controls{margin:26px 0 54px}
+.controls[hidden]{display:none}
 button{width:60px;height:42px}
 output{font-size:22px}
 .shorts{gap:4%}
@@ -124,16 +128,18 @@ h1{font-size:clamp(20px,9.2vw,60px)}
 <main>
 <section id="videos"><h2>WORKS</h2>
 <p class="intro">Let's make something unique that fits your style and pace. I'll use every tool I have to give your audience the best shots possible.</p>
-<div id="film" class="screen">
+<div id="film">
+  <div class="screen">
   <iframe title="Pipe Pieta — Video 1"
     src="https://www.youtube-nocookie.com/embed/r1ehYGzfWNE?playsinline=1&amp;rel=0"
     loading="lazy" referrerpolicy="strict-origin-when-cross-origin"
     allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen"
     allowfullscreen></iframe>
+  </div>
 </div>
-<div class="row controls">
+<div class="row controls" hidden>
 <button aria-label="Previous video"><svg viewBox="0 0 12 12"><path d="M7 1h3v2H7v2H5v2h2v2h3v2H7V9H4V7H2V5h2V3h3Z"/></svg></button>
-<output aria-live="polite" aria-atomic="true">01 / 03</output>
+<output aria-live="polite" aria-atomic="true">01 / 04</output>
 <button aria-label="Next video"><svg viewBox="0 0 12 12"><path transform="translate(12 0) scale(-1 1)" d="M7 1h3v2H7v2H5v2h2v2h3v2H7V9H4V7H2V5h2V3h3Z"/></svg></button></div>
 <div class="row shorts">
   <div class="screen">
@@ -195,22 +201,41 @@ async function copyText(source,status){
 </script>
 <script>
 const film = document.querySelector('#film');
-const counter = document.querySelector('.controls output');
-const [previous, next] = document.querySelectorAll('.controls button');
-const videoIds = ['r1ehYGzfWNE', 'PyJPb2gAQCs', '4aTvMIRKzTg'];
-let index = 0;
-const twoDigits = n => String(n).padStart(2, '0');
+const controls = document.querySelector('.controls');
+const firstScreen = film.querySelector('.screen');
+const firstPlayer = firstScreen.querySelector('iframe');
+const videoIds = ['r1ehYGzfWNE', 'PyJPb2gAQCs', '4aTvMIRKzTg', 'dyzCXGuOtNA'];
+const isAndroid = navigator.userAgentData?.platform === 'Android' || /Android/i.test(navigator.userAgent);
 
-function switchVideo(step) {
-  index = (index + step + videoIds.length) % videoIds.length;
-  const player = film.querySelector('iframe').cloneNode(false);
+function createPlayer(index) {
+  const player = firstPlayer.cloneNode(false);
   player.title = 'Pipe Pieta — Video ' + (index + 1);
   player.src = 'https://www.youtube-nocookie.com/embed/' + videoIds[index] + '?playsinline=1&rel=0';
-  film.replaceChildren(player);
-  counter.value = twoDigits(index + 1) + ' / ' + twoDigits(videoIds.length);
+  return player;
 }
-previous.addEventListener('click', () => switchVideo(-1));
-next.addEventListener('click', () => switchVideo(1));
+
+if (isAndroid) {
+  const counter = controls.querySelector('output');
+  const [previous, next] = controls.querySelectorAll('button');
+  const twoDigits = n => String(n).padStart(2, '0');
+  let index = 0;
+  function switchVideo(step) {
+    index = (index + step + videoIds.length) % videoIds.length;
+    firstScreen.replaceChildren(createPlayer(index));
+    counter.value = twoDigits(index + 1) + ' / ' + twoDigits(videoIds.length);
+  }
+  previous.addEventListener('click', () => switchVideo(-1));
+  next.addEventListener('click', () => switchVideo(1));
+  controls.hidden = false;
+} else {
+  film.className = 'film-grid';
+  for (let index = 1; index < videoIds.length; index++) {
+    const screen = document.createElement('div');
+    screen.className = 'screen';
+    screen.append(createPlayer(index));
+    film.append(screen);
+  }
+}
 </script></body>
 </html>
 
